@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinkedIn Job Radar — Scraper &amp; Domain Settings</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L20 7V17L12 22L4 17V7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="12" cy="12" r="3" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <h1>LinkedIn Job Radar</h1>
+          <p class="subtitle">Domain-filtered job discovery, quality scoring &amp; 24h USA freshness filter</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <nav class="view-tabs" aria-label="Primary views">
+          <button id="navScraperBtn" type="button" class="tab-btn active">Scraper</button>
+          <button id="navSettingsBtn" type="button" class="tab-btn">Settings</button>
+        </nav>
+
+        <div class="dataset-picker">
+          <label for="datasetSelect">Saved Datasets</label>
+          <select id="datasetSelect">
+            <option value="">Select saved dataset...</option>
+          </select>
+          <button id="refreshDatasetsBtn" type="button" class="btn btn-ghost" title="Refresh saved datasets">
+            &#8635;
+          </button>
+        </div>
+        <div id="statusBadge" class="status-pill status-idle">
+          <span class="dot"></span>
+          <span id="statusText">Ready</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Primary Scraper Workspace -->
+    <main id="scraperView" class="workspace">
+      <!-- Left Control Rail -->
+      <aside class="control-panel card">
+        <div class="panel-header">
+          <h2>New Scrape</h2>
+          <span class="fresh-tag">Last 24h Default</span>
+        </div>
+
+        <form id="scrapeForm" class="scrape-form">
+          <div class="field">
+            <div class="field-row">
+              <label for="domainSelect">Job Role / Domain</label>
+              <button id="openDomainSettingsLink" type="button" class="link-action">Edit roles &rarr;</button>
+            </div>
+            <select id="domainSelect" name="domainSelect">
+              <optgroup label="Analyst">
+                <option value="analyst" selected>Analyst (Business &amp; Data)</option>
+                <option value="business_analyst">Business Analyst</option>
+                <option value="data_analyst">Data Analyst</option>
+              </optgroup>
+              <optgroup label="Development &amp; Tech">
+                <option value="software_engineer">Software Engineer (Development)</option>
+                <option value="sap">SAP</option>
+                <option value="cloud_engineer">Cloud Engineer</option>
+                <option value="security">Security Roles</option>
+              </optgroup>
+              <option value="custom">Custom Domain (Enter Manually)...</option>
+            </select>
+          </div>
+
+          <div id="domainSummaryBox" class="domain-summary">
+            <div id="domainSummaryStats" class="domain-summary-stats"></div>
+            <div id="domainSummaryRoles" class="domain-summary-roles"></div>
+          </div>
+
+          <div id="customDomainField" class="field" hidden>
+            <label for="customDomainInput">Custom Domain / Job Title</label>
+            <input
+              id="customDomainInput"
+              name="customDomainInput"
+              type="text"
+              placeholder="e.g. AI Engineer, Salesforce Developer, Product Manager"
+            />
+            <span class="hint">Searches this manual role title. Save reusable role lists on the Settings page.</span>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="numJobs">No of Jobs Required</label>
+              <span class="hint">1 – 25,000</span>
+            </div>
+            <input
+              id="numJobs"
+              name="numJobs"
+              type="number"
+              min="1"
+              max="25000"
+              value="50"
+              required
+            />
+            <div class="preset-chips" aria-label="Job count presets">
+              <button type="button" class="chip" data-count="25">25</button>
+              <button type="button" class="chip" data-count="100">100</button>
+              <button type="button" class="chip" data-count="500">500</button>
+              <button type="button" class="chip" data-count="1000">1,000</button>
+              <button type="button" class="chip" data-count="5000">5,000</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="location">Location</label>
+            <input
+              id="location"
+              name="location"
+              type="text"
+              value="United States"
+              placeholder="e.g. United States, Austin, TX, Remote"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label>Posted Window</label>
+            <div class="segmented" id="timePostedGroup" role="radiogroup" aria-label="Time posted filter">
+              <button type="button" class="seg-btn active" data-time="24h">Last 24 hrs</button>
+              <button type="button" class="seg-btn" data-time="week">Past Week</button>
+              <button type="button" class="seg-btn" data-time="month">Past Month</button>
+              <button type="button" class="seg-btn" data-time="any">Any Time</button>
+            </div>
+          </div>
+
+          <div class="toggle-card">
+            <div>
+              <div class="toggle-title">Quality Domain Filter</div>
+              <div class="toggle-desc">Enforces Core/Related roles, confirming skills, blacklist &amp; score &ge; 75</div>
+            </div>
+            <label class="switch">
+              <input id="useDomainFilter" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-card">
+            <div>
+              <div class="toggle-title">EasyApply Only</div>
+              <div class="toggle-desc">OFF strictly skips Easy Apply jobs; ON searches Easy Apply only</div>
+            </div>
+            <label class="switch">
+              <input id="easyApply" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-card">
+            <div>
+              <div class="toggle-title">Hide Reposted Jobs</div>
+              <div class="toggle-desc">Skips reposts; fresh &amp; fewer applicants always sort first</div>
+            </div>
+            <label class="switch">
+              <input id="excludeReposted" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <details class="advanced-box">
+            <summary>Advanced Options</summary>
+            <div class="advanced-inner">
+              <div class="field">
+                <label for="jobTitleOverride">Search Query Override (optional)</label>
+                <input id="jobTitleOverride" type="text" placeholder="Leave blank to use selected domain roles" />
+              </div>
+              <div class="toggle-card">
+                <div>
+                  <div class="toggle-title">Exact Title Match (Custom / Unfiltered)</div>
+                  <div class="toggle-desc">Strict token match when using Custom Domain or Filter OFF</div>
+                </div>
+                <label class="switch">
+                  <input id="exactTitleMatch" type="checkbox" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="field">
+                <label for="outputName">Output Filename Prefix (optional)</label>
+                <input id="outputName" type="text" placeholder="auto-generated if blank" />
+              </div>
+              <div class="field">
+                <label for="liAt">LinkedIn <code>li_at</code> Cookie (optional)</label>
+                <input
+                  id="liAt"
+                  type="password"
+                  placeholder="Unlocks login-gated company portal URLs"
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+          </details>
+
+          <div class="form-actions">
+            <button id="startBtn" type="submit" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <polygon points="6 3 20 12 6 21 6 3" fill="currentColor"/>
+              </svg>
+              Start Scraping
+            </button>
+            <button id="cancelBtn" type="button" class="btn btn-danger" hidden>
+              Stop &amp; Save
+            </button>
+          </div>
+        </form>
+
+        <!-- Live Progress Section -->
+        <div id="progressBox" class="progress-box" hidden>
+          <div class="progress-meta">
+            <span id="progressCount" class="mono">0 / 0</span>
+            <span id="progressPct" class="mono">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <p id="progressMessage" class="progress-message">Initializing...</p>
+        </div>
+      </aside>
+
+      <!-- Right Results & Analytics Workspace -->
+      <section class="results-area">
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card card">
+            <span class="kpi-label">Loaded Jobs</span>
+            <strong id="kpiTotal" class="kpi-value">0</strong>
+            <span id="kpiSource" class="kpi-sub">No dataset loaded</span>
+          </div>
+          <div class="kpi-card card">
+            <span class="kpi-label">Unique Companies</span>
+            <strong id="kpiCompanies" class="kpi-value">0</strong>
+            <span id="kpiDedupeSub" class="kpi-sub">Deduplicated</span>
+          </div>
+          <div class="kpi-card card">
+            <span class="kpi-label">Jobs With JD</span>
+            <strong id="kpiPortals" class="kpi-value">0</strong>
+            <span id="kpiScoreSub" class="kpi-sub">Extracted job descriptions</span>
+          </div>
+          <div class="kpi-card card">
+            <span class="kpi-label">Active Time Filter</span>
+            <strong id="kpiWindow" class="kpi-value accent-amber">Last 24h</strong>
+            <span class="kpi-sub">LinkedIn f_TPR=r86400</span>
+          </div>
+        </div>
+
+        <!-- Table & Filter Toolbar -->
+        <div class="table-card card">
+          <div class="toolbar">
+            <div class="search-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+                <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <input
+                id="searchFilter"
+                type="search"
+                placeholder="Filter by title, company, skills, location, or jobid..."
+              />
+            </div>
+
+            <div class="toolbar-controls">
+              <select id="tierFilter" aria-label="Filter by match tier">
+                <option value="">All Tiers</option>
+                <option value="Core">Core Only</option>
+                <option value="Related">Related Only</option>
+              </select>
+
+              <select id="typeFilter" aria-label="Filter by job type">
+                <option value="">All Types</option>
+                <option value="Full-time">Full-time</option>
+                <option value="Contract">Contract</option>
+                <option value="Part-time">Part-time</option>
+                <option value="Internship">Internship</option>
+                <option value="Remote">Remote</option>
+                <option value="Hybrid">Hybrid</option>
+                <option value="On-site">On-site</option>
+                <option value="N/A">N/A</option>
+              </select>
+
+              <select id="freshnessFilter" aria-label="Filter by freshness and applicants">
+                <option value="">All Freshness</option>
+                <option value="fresh">Fresh Only (No Reposts)</option>
+                <option value="early">Early / &lt;25 Applicants</option>
+                <option value="reposted">Reposted Only</option>
+              </select>
+
+              <select id="linkFilter" aria-label="Filter by link type">
+                <option value="">All Links</option>
+                <option value="portal">Company Portal</option>
+                <option value="linkedin">LinkedIn URL</option>
+              </select>
+
+              <button id="backfillJdBtn" type="button" class="btn btn-secondary" disabled title="Fetch missing JDs for the loaded dataset">
+                Fetch Missing JDs
+              </button>
+              <button id="downloadCsvBtn" type="button" class="btn btn-secondary" disabled>
+                Export CSV
+              </button>
+              <button id="downloadJsonBtn" type="button" class="btn btn-secondary" disabled>
+                Export JSON
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Role</th>
+                  <th>Company</th>
+                  <th>Location</th>
+                  <th>Link</th>
+                  <th>JD</th>
+                </tr>
+              </thead>
+              <tbody id="jobsTbody">
+                <tr>
+                  <td colspan="5" class="empty-state">
+                    Select a domain on the left (or enter a custom domain) and click <strong>Start Scraping</strong>, or choose a saved dataset above.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <div id="pageInfo" class="page-info">Showing 0 results</div>
+            <div class="page-controls">
+              <label class="page-size-label">
+                Rows:
+                <select id="pageSizeSelect">
+                  <option value="25">25</option>
+                  <option value="50" selected>50</option>
+                  <option value="100">100</option>
+                </select>
+              </label>
+              <button id="prevPageBtn" type="button" class="btn btn-ghost" disabled>Prev</button>
+              <span id="pageNumber" class="mono">1 / 1</span>
+              <button id="nextPageBtn" type="button" class="btn btn-ghost" disabled>Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Domain & Role Settings View -->
+    <section id="settingsView" class="settings-shell" hidden>
+      <div class="settings-topbar card">
+        <div>
+          <h2>Domain &amp; Quality Role Settings</h2>
+          <p class="subtitle">Manage Core roles (+100), Related roles (+70), Confirming skills (+5), and Non-related blacklist rules per domain.</p>
+        </div>
+        <div class="settings-topbar-actions">
+          <span id="settingsToast" class="settings-toast" hidden>Saved!</span>
+          <button id="backToScraperBtn" type="button" class="btn btn-ghost">&larr; Back to Scraper</button>
+          <button id="resetSettingsBtn" type="button" class="btn btn-danger">Reset to Guide Defaults</button>
+          <button id="saveSettingsBtn" type="button" class="btn btn-primary">Save Settings</button>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <!-- Left Rail: Domains + Universal Rules -->
+        <div class="settings-sidebar">
+          <div class="card settings-card">
+            <div class="panel-header">
+              <h3>Domains</h3>
+              <span id="domainCountBadge" class="fresh-tag">6</span>
+            </div>
+            <div id="settingsDomainList" class="domain-list"></div>
+            <form id="addDomainForm" class="add-domain-form">
+              <input
+                id="newDomainNameInput"
+                type="text"
+                placeholder="New custom domain name..."
+                required
+              />
+              <button type="submit" class="btn btn-secondary">+ Add</button>
+            </form>
+          </div>
+
+          <div class="card settings-card">
+            <div class="panel-header">
+              <h3>Universal &amp; Exception Rules</h3>
+            </div>
+            <div class="rules-list">
+              <label class="rule-check">
+                <input id="ruleRejectDirector" type="checkbox" />
+                <span>Reject Director / VP / Head of / Chief / Senior Manager</span>
+              </label>
+              <label class="rule-check">
+                <input id="ruleRejectPrincipal" type="checkbox" />
+                <span>Reject Principal level (optional)</span>
+              </label>
+              <label class="rule-check">
+                <input id="ruleRejectManager" type="checkbox" />
+                <span>Reject Manager level (optional)</span>
+              </label>
+              <label class="rule-check">
+                <input id="ruleRejectIntern" type="checkbox" />
+                <span>Reject Intern / Trainee (optional)</span>
+              </label>
+              <label class="rule-check">
+                <input id="ruleDedupe" type="checkbox" />
+                <span>Deduplicate same Company + Title + Location</span>
+              </label>
+              <label class="rule-check">
+                <input id="ruleEnforce24h" type="checkbox" />
+                <span>Reject jobs older than 24 hours (in 24h mode)</span>
+              </label>
+              <label class="rule-check">
+                <input id="ruleUsaOnly" type="checkbox" />
+                <span>USA locations only (reject outside USA)</span>
+              </label>
+              <label class="rule-check">
+                <input id="ruleRequireSkills" type="checkbox" />
+                <span>Require confirming skills in JD (reject false matches)</span>
+              </label>
+              <label class="rule-check">
+                <input id="ruleIncludeTesting" type="checkbox" />
+                <span>Include QA / Test Engineer / SDET in Software Engineer</span>
+              </label>
+              <label class="rule-check">
+                <input id="ruleIncludeCloudPm" type="checkbox" />
+                <span>Include Cloud Project Manager in Cloud Engineer</span>
+              </label>
+              <label class="rule-check">
+                <input id="ruleAllowCloudSec" type="checkbox" />
+                <span>Allow Cloud Security Engineer in Cloud Engineer</span>
+              </label>
+
+              <div class="field score-threshold-field">
+                <label for="ruleMinScore">Minimum Quality Score (Guide default: 75)</label>
+                <input id="ruleMinScore" type="number" min="0" max="150" value="75" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel: Selected Domain Editor -->
+        <div class="card settings-card settings-editor">
+          <div class="editor-head">
+            <div>
+              <h3 id="editorDomainTitle">Domain</h3>
+              <span id="editorDomainType" class="hint">Built-in Guide Domain</span>
+            </div>
+            <button id="deleteDomainBtn" type="button" class="btn btn-danger" hidden>Delete Domain</button>
+          </div>
+
+          <div class="editor-meta-row">
+            <div class="field">
+              <label for="editorDomainName">Domain Display Name</label>
+              <input id="editorDomainName" type="text" />
+            </div>
+            <div class="field">
+              <label for="editorSearchKeywords">Primary LinkedIn Search Keyword</label>
+              <input id="editorSearchKeywords" type="text" />
+            </div>
+          </div>
+
+          <div class="role-sections">
+            <div class="role-section">
+              <div class="role-section-head">
+                <div>
+                  <h4>Core Roles <span class="badge-pts core">+100 pts</span></h4>
+                  <p class="hint">Top-priority exact domain roles</p>
+                </div>
+                <span id="countCoreRoles" class="mono hint">0</span>
+              </div>
+              <div id="listCoreRoles" class="tag-list"></div>
+              <div class="tag-add-row">
+                <input id="inputCoreRoles" type="text" placeholder="Add core role (e.g. Business Systems Analyst)..." />
+                <button type="button" class="btn btn-secondary add-tag-btn" data-field="core_roles">Add</button>
+              </div>
+            </div>
+
+            <div class="role-section">
+              <div class="role-section-head">
+                <div>
+                  <h4>Related Roles <span class="badge-pts related">+70 pts</span></h4>
+                  <p class="hint">Kept only when confirming domain skills appear in JD</p>
+                </div>
+                <span id="countRelatedRoles" class="mono hint">0</span>
+              </div>
+              <div id="listRelatedRoles" class="tag-list"></div>
+              <div class="tag-add-row">
+                <input id="inputRelatedRoles" type="text" placeholder="Add related role..." />
+                <button type="button" class="btn btn-secondary add-tag-btn" data-field="related_roles">Add</button>
+              </div>
+            </div>
+
+            <div class="role-section">
+              <div class="role-section-head">
+                <div>
+                  <h4>Confirming Skills <span class="badge-pts skill">+5 pts each (max 5)</span></h4>
+                  <p class="hint">Required in job description to confirm match &amp; avoid false positives</p>
+                </div>
+                <span id="countConfirmingSkills" class="mono hint">0</span>
+              </div>
+              <div id="listConfirmingSkills" class="tag-list"></div>
+              <div class="tag-add-row">
+                <input id="inputConfirmingSkills" type="text" placeholder="Add confirming skill (e.g. SQL, UAT, S/4HANA)..." />
+                <button type="button" class="btn btn-secondary add-tag-btn" data-field="confirming_skills">Add</button>
+              </div>
+            </div>
+
+            <div class="role-section">
+              <div class="role-section-head">
+                <div>
+                  <h4>Non-Related / Blacklisted Roles <span class="badge-pts reject">Reject</span></h4>
+                  <p class="hint">Irrelevant titles rejected outright (unless an exception rule applies)</p>
+                </div>
+                <span id="countNonRelatedRoles" class="mono hint">0</span>
+              </div>
+              <div id="listNonRelatedRoles" class="tag-list"></div>
+              <div class="tag-add-row">
+                <input id="inputNonRelatedRoles" type="text" placeholder="Add non-related role to reject..." />
+                <button type="button" class="btn btn-secondary add-tag-btn" data-field="non_related_roles">Add</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Full JD Modal -->
+  <div id="jdModal" class="modal-backdrop" hidden>
+    <div class="modal-card card" role="dialog" aria-modal="true" aria-labelledby="jdModalTitle">
+      <div class="modal-head">
+        <div>
+          <h3 id="jdModalTitle">Job Description</h3>
+          <p id="jdModalMeta" class="subtitle"></p>
+        </div>
+        <button id="closeJdModalBtn" type="button" class="btn btn-ghost">Close</button>
+      </div>
+      <div id="jdModalBody" class="modal-body"></div>
+      <div class="modal-foot">
+        <button id="copyJdBtn" type="button" class="btn btn-secondary">Copy JD</button>
+        <a id="jdModalLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Open Job Link &#8599;</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
